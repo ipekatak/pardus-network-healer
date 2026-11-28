@@ -58,3 +58,10 @@ Bileşenler arası sözleşme (D-Bus, JSON, günlük): **[docs/CONTRACT.md](docs
 | `rollback` | Bir adım ağı bozar → önceki ayara dönülür |
 | `not_authorized` | polkit yetkisi yok |
 | `service_down` | Servis çalışmıyor |
+
+## Lisans
+
+Copyright (C) 2026 İpek Atak, Tenay Giray, Defne Saracel
+
+Bu program özgür yazılımdır: [GNU Genel Kamu Lisansı](LICENSE) sürüm 3 ya da (tercihinize göre) daha sonraki
+bir sürümün koşulları altında dağıtabilir ve/veya değiştirebilirsiniz (`GPL-3.0-or-later`).
