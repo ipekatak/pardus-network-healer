@@ -26,13 +26,23 @@ Bileşenler arası sözleşme (D-Bus, JSON, günlük): **[docs/CONTRACT.md](docs
 | `network_healer/common/` | Sözleşme sabitleri ve veri yapıları, ortak günlük | Tüm grup |
 | `network_healer/gui/` | PyQt5 arayüzü, “Ağ Onar” akışı, onay/iptal pencereleri, metinler | İpek |
 | `network_healer/gui/texts.py` | Arayüzdeki tüm metinler (kullanılabilirlik için tek yerde) | İpek |
-| `network_healer/diagnosis/` | Teşhis motoru, katman yoklamaları | Defne |
+| `network_healer/diagnosis/` | Teşhis motoru, katman yoklamaları (iskelet hazır, yoklamalar TODO) | Defne |
+| `scripts/inject/`, `scripts/measure/`, `docs/test-raporu/` | Hata enjeksiyonu, ölçüm, test raporu | Defne |
 | `network_healer/service/` | Onarım servisi, polkit, geri alma | Tenay |
+| `data/dbus/`, `data/polkit/`, `data/systemd/`, `debian/` | Sistem yapılandırması ve .deb paketi | Tenay |
 | `network_healer/mock/` | Sahte servis motoru (Qt/D-Bus'tan bağımsız) | İpek |
 | `tools/mock_dbus_service.py` | Sözleşmeyi gerçek D-Bus'ta sunan sahte servis — gerçek servisin iskeleti | İpek → Tenay |
 | `tools/screenshots.py` | Senaryoların ekran görüntüleri | İpek |
 | `data/` | `.desktop` girişi ve simge | İpek |
 | `tests/` | Sözleşme, arayüz akışı ve D-Bus uçtan uca testleri | Tüm grup |
+
+## Birlikte çalışma
+
+- Herkes kendi dalında çalışır (`feat/…`, `fix/…`, `docs/…`) ve PR açar; `main`'e doğrudan push yok.
+- Dal adları ve commit mesajları İngilizce, [Conventional Commits](https://www.conventionalcommits.org/) düzeninde.
+- Her PR'da GitHub Actions testleri Debian 12'de (Pardus 23.4 tabanı) çalıştırır.
+- Ortak dosyalar (`common/`, `docs/CONTRACT.md`) üç kişinin onayıyla değişir.
+- Kurallar ve sahiplik ayrıntısı: **[CLAUDE.md](CLAUDE.md)**
 
 ## Sahte servis senaryoları
 
