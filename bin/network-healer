@@ -1,0 +1,8 @@
+#!/bin/sh
+# Arayüzü başlatır. .deb kurulumunda /usr/bin/network-healer olarak kurulur.
+# Depodan çalıştırırken: ./bin/network-healer --mock
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+if [ -d "$HERE/network_healer" ]; then
+    export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
+fi
+exec python3 -m network_healer.gui "$@"

@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- proje ---
+docs/screenshots/*.png
+!docs/screenshots/.gitkeep
+*.jsonl
+.DS_Store
+debian/.debhelper/
+debian/network-healer/
+*.deb
