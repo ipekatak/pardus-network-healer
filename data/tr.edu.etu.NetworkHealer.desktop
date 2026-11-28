@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Ağ Onarım Asistanı
+Name[en]=Network Healer
+GenericName=Ağ Teşhis ve Onarım
+GenericName[en]=Network Diagnosis and Repair
+Comment=İnternet bağlantısının nerede koptuğunu bulur ve tek tıkla onarır
+Comment[en]=Finds where the network connection breaks and repairs it with one click
+Exec=network-healer
+Icon=network-healer
+Terminal=false
+Categories=Network;System;
+Keywords=ağ;internet;bağlantı;wifi;dns;onar;teşhis;network;repair;connection;
+StartupNotify=true
+StartupWMClass=network-healer

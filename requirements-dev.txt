@@ -1,0 +1,5 @@
+# Yalnızca Pardus dışı geliştirme ortamı için (venv içinde).
+# Pardus'ta pip KULLANMAYIN; apt paketleri kullanılır:
+#   sudo apt install python3-pyqt5 python3-dbus python3-gi python3-pytest
+PyQt5>=5.15
+pytest>=7

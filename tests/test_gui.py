@@ -1,0 +1,151 @@
+import json
+
+import pytest
+
+from network_healer.common import contract as c
+from network_healer.common.eventlog import EventLog
+from network_healer.gui import texts as T
+from network_healer.gui.backend.mock import MockBackend
+from network_healer.gui.main_window import MainWindow
+
+from .conftest import wait_until
+
+
+@pytest.fixture
+def make_window(qapp, tmp_path):
+    windows = []
+
+    def make(scenario):
+        log_path = tmp_path / ("gui-%s.jsonl" % scenario)
+        backend = MockBackend(scenario=scenario, step_ms=10, diag_ms=5, poll_ms=60_000)
+        win = MainWindow(backend, EventLog("gui", log_path))
+        win.log_path = log_path
+        win.show()
+        backend.start()
+        windows.append(win)
+        return win
+
+    yield make
+    for w in windows:
+        if w.repair_dialog is not None:
+            w.repair_dialog.outcome = w.repair_dialog.outcome or "x"
+            w.repair_dialog.accept()
+        w.close()
+
+
+def events(win):
+    return [json.loads(line)["event"] for line in win.log_path.read_text().splitlines()]
+
+
+def test_healthy_disables_repair(make_window):
+    win = make_window("healthy")
+    wait_until(lambda: win.report is not None)
+    assert win.banner_title.text() == T.STATUS_OK_TITLE
+    assert not win.repair_btn.isEnabled()
+    assert "healthy_shown" in events(win)
+
+
+def test_fault_shown_and_logged(make_window):
+    win = make_window("dns")
+    wait_until(lambda: win.report is not None)
+    assert win.banner_title.text() == T.FAULT_TITLES[c.LAYER_DNS]
+    assert win.rows[c.LAYER_DNS].state.text() == T.LAYER_STATUS[c.LAYER_FAIL]
+    assert win.repair_btn.isEnabled()
+    assert "fault_shown" in events(win)
+
+
+def test_repair_fixed(make_window):
+    win = make_window("dns")
+    wait_until(lambda: win.report is not None)
+    win.repair_btn.click()
+    dlg = win.repair_dialog
+    wait_until(lambda: dlg.outcome is not None)
+    assert dlg.outcome == c.OUTCOME_FIXED
+    assert dlg.result_title.text() == T.RESULT_TITLES[c.OUTCOME_FIXED]
+    assert dlg.rows[c.STEP_NM_RESTART].state.text() == T.STEP_STATE_NOT_NEEDED
+    dlg.close_btn.click()
+    wait_until(lambda: win.report.overall == c.OVERALL_OK)
+    ev = events(win)
+    assert ev.index("repair_clicked") < ev.index("repair_result_shown")
+
+
+def test_confirmation_cancel_is_default_and_declines(make_window):
+    win = make_window("gateway")
+    wait_until(lambda: win.report is not None)
+    win.open_repair()
+    dlg = win.repair_dialog
+    wait_until(lambda: dlg.confirm_box is not None)
+    box = dlg.confirm_box
+    assert box.defaultButton().text() == T.CONFIRM_NM_NO
+    box.defaultButton().click()
+    wait_until(lambda: dlg.outcome is not None)
+    assert dlg.outcome == c.OUTCOME_DECLINED
+
+
+def test_confirmation_approved_fixes(make_window):
+    win = make_window("gateway")
+    wait_until(lambda: win.report is not None)
+    win.open_repair()
+    dlg = win.repair_dialog
+    wait_until(lambda: dlg.confirm_box is not None)
+    [b for b in dlg.confirm_box.buttons() if b.text() == T.CONFIRM_NM_YES][0].click()
+    wait_until(lambda: dlg.outcome is not None)
+    assert dlg.outcome == c.OUTCOME_FIXED
+
+
+def test_unfixable_never_says_success(make_window):
+    win = make_window("unfixable")
+    wait_until(lambda: win.report is not None)
+    win.open_repair()
+    dlg = win.repair_dialog
+    wait_until(lambda: dlg.confirm_box is not None)
+    [b for b in dlg.confirm_box.buttons() if b.text() == T.CONFIRM_NM_YES][0].click()
+    wait_until(lambda: dlg.outcome is not None)
+    assert dlg.outcome == c.OUTCOME_NOT_FIXED
+    assert dlg.result_title.text() != T.RESULT_TITLES[c.OUTCOME_FIXED]
+
+
+def test_not_authorized(make_window):
+    win = make_window("not_authorized")
+    wait_until(lambda: win.report is not None)
+    win.open_repair()
+    wait_until(lambda: win.repair_dialog.outcome is not None)
+    assert win.repair_dialog.outcome == c.OUTCOME_NOT_AUTHORIZED
+
+
+def test_cancel_rolls_back(make_window):
+    win = make_window("unfixable")
+    wait_until(lambda: win.report is not None)
+    win.open_repair()
+    dlg = win.repair_dialog
+    wait_until(lambda: dlg.confirm_box is not None)
+    dlg.confirm_box.done(0)  # onay penceresini kapat → declined; iptali ayrı sına
+    wait_until(lambda: dlg.outcome is not None)
+
+    win2 = make_window("rollback")
+    wait_until(lambda: win2.report is not None)
+    win2.open_repair()
+    dlg2 = win2.repair_dialog
+    dlg2.request_cancel()
+    box = dlg2.cancel_box
+    assert box.defaultButton().text() == T.CONFIRM_CANCEL_NO
+    [b for b in box.buttons() if b.text() == T.CONFIRM_CANCEL_YES][0].click()
+    wait_until(lambda: dlg2.outcome is not None)
+    assert dlg2.outcome in (c.OUTCOME_CANCELLED, c.OUTCOME_ROLLED_BACK)
+
+
+def test_fixed_with_bad_final_report_is_downgraded(make_window):
+    win = make_window("dns")
+    wait_until(lambda: win.report is not None)
+    win.open_repair()
+    dlg = win.repair_dialog
+    dlg.on_event({"type": c.EV_FINISHED, "outcome": c.OUTCOME_FIXED,
+                  "final_report": {"overall": "fault", "failed_layer": "dns"}})
+    assert dlg.outcome == c.OUTCOME_NOT_FIXED
+
+
+def test_service_down(make_window):
+    win = make_window("service_down")
+    assert win.banner_title.text() == T.STATUS_SERVICE_DOWN_TITLE
+    assert not win.repair_btn.isEnabled()
+    assert not win.recheck_btn.isEnabled()
