@@ -1,0 +1,23 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # Pardus 23.4 Debian 12 tabanlı: aynı Python (3.11) ve aynı apt paketleriyle sına
+    container: debian:12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bağımlılıklar (Pardus'taki apt paketleriyle aynı)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3 python3-pyqt5 python3-dbus python3-gi python3-pytest dbus make
+      - name: Testler
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: make test
