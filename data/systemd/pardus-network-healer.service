@@ -1,0 +1,15 @@
+[Unit]
+Description=Pardus Network Healer Arka Plan Servisi
+After=network.target NetworkManager.service dbus.service
+Requires=NetworkManager.service dbus.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/tenay/Masaüstü/pardus-network-healer/pardus-network-healer
+Environment=PYTHONPATH=/home/tenay/Masaüstü/pardus-network-healer/pardus-network-healer
+ExecStart=/usr/bin/python3 -m network_healer.service
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

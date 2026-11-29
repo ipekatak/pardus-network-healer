@@ -1,0 +1,12 @@
+polkit.addRule(function(action, subject) {
+    if (action.id == "tr.edu.etu.networkhealer.repair") {
+        if (subject.active && subject.local && (subject.isInGroup("netdev") || subject.isInGroup("sudo"))) {
+            return polkit.Result.YES;
+        }
+    }
+    if (action.id == "tr.edu.etu.networkhealer.restart-networkmanager") {
+        if (subject.active && subject.local && subject.isInGroup("sudo")) {
+            return polkit.Result.AUTH_ADMIN_KEEP;
+        }
+    }
+});

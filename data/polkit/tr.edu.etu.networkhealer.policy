@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/polkit/1.0/policyconfig.dtd">
+<policyconfig>
+  <vendor>TOBB ETU - Pardus Network Healer</vendor>
+  <vendor_url>https://github.com/ipekatak/pardus-network-healer</vendor_url>
+
+  <action id="tr.edu.etu.networkhealer.repair">
+    <description>Ağ bağlantısı ve DNS ayarlarını onar</description>
+    <message>Ağ bağlantısını ve DNS önbelleğini yenilemek için yetkilendirme gerekiyor.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
+  <action id="tr.edu.etu.networkhealer.restart-networkmanager">
+    <description>NetworkManager servisini yeniden başlat</description>
+    <message>NetworkManager servisini yeniden başlatmak için yönetici yetkisi gerekiyor.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+</policyconfig>
