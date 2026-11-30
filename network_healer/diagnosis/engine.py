@@ -273,7 +273,8 @@ def probe_dns(timeout: float) -> ProbeResult:
             errors.append("%s yanıt vermedi" % server)
         else:
             errors.append("%s: %s" % (server, DNS_RCODES.get(rcode, "RCODE %d" % rcode)))
-    return False, "; ".join(errors) + " (%.0f sn)" % timeout
+    waited_ms = int((time.monotonic() - (deadline - timeout)) * 1000)
+    return False, "; ".join(errors) + " (%d ms)" % waited_ms
 
 
 def probe_internet(timeout: float) -> ProbeResult:
