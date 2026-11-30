@@ -32,7 +32,7 @@ ProbeResult = Tuple[Optional[bool], str]
 
 # Varsayılan zaman aşımları (sn) — ölçümlere göre ayarlanacak
 TIMEOUTS = {
-    c.LAYER_LINK: 0.5,
+    c.LAYER_LINK: 1.0,   # nmcli Pardus VM'de ilk çağrıda ~400 ms sürdü (30.11.2026)
     c.LAYER_IP: 0.5,
     c.LAYER_GATEWAY: 1.0,
     c.LAYER_DNS: 2.0,
@@ -56,7 +56,9 @@ def _run(cmd: Sequence[str], timeout: float) -> Tuple[Optional[int], str]:
     try:
         proc = subprocess.run(
             list(cmd), capture_output=True, text=True, timeout=timeout,
-            env={"LC_ALL": "C", "PATH": "/usr/sbin:/usr/bin:/sbin:/bin"},
+            # C.UTF-8: çıktı İngilizce ve sabit biçimli olsun, ama bağlantı adlarındaki
+            # Türkçe karakterler bozulmasın (yalnız "C" -> "Kablolu ba?lant? 1").
+            env={"LC_ALL": "C.UTF-8", "PATH": "/usr/sbin:/usr/bin:/sbin:/bin"},
         )
     except (OSError, subprocess.TimeoutExpired):
         return None, ""
