@@ -1,6 +1,7 @@
 """Hata enjeksiyonu betiği — ağa dokunmadan yapı denetimi."""
 
 import importlib.util
+import sys
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,7 @@ from network_healer.common import contract as c
 SPEC = importlib.util.spec_from_file_location(
     "inject", Path(__file__).resolve().parents[1] / "scripts" / "inject" / "inject.py")
 inject = importlib.util.module_from_spec(SPEC)
+sys.modules["inject"] = inject  # @dataclass, modülü sys.modules'ta arar
 SPEC.loader.exec_module(inject)
 
 
