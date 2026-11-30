@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -52,6 +53,8 @@ class NetworkHealerDBusService(dbus.service.Object):
         self._log = EventLog("service", SERVICE_LOG_PATH)
         self._auth = PolkitAuthorizer(bus, enforce=enforce_polkit)
         self._last_report: Optional[c.DiagnosisReport] = None
+        self._diag_lock = threading.Lock()
+        self._diag_running = False
         self._engine = RepairEngine(
             on_event=self._emit_repair_event,
             on_status=self._handle_status_update,
@@ -59,18 +62,42 @@ class NetworkHealerDBusService(dbus.service.Object):
         )
         GLib.timeout_add(poll_interval_ms, self._periodic_tick)
 
+    def _run_diagnosis_async(self) -> None:
+        def _worker() -> None:
+            try:
+                report = run_diagnosis()
+                GLib.idle_add(self._apply_status_update_on_main, report)
+            finally:
+                with self._diag_lock:
+                    self._diag_running = False
+
+        with self._diag_lock:
+            if self._diag_running:
+                return
+            self._diag_running = True
+
+        threading.Thread(target=_worker, daemon=True).start()
+
     def _periodic_tick(self) -> bool:
         if not self._engine.busy:
-            report = run_diagnosis()
-            self._handle_status_update(report)
+            self._run_diagnosis_async()
         return True
 
-    def _handle_status_update(self, report: c.DiagnosisReport) -> None:
+    def _apply_status_update_on_main(self, report: c.DiagnosisReport) -> bool:
         self._last_report = report
         self.StatusChanged(report.to_json())
+        return False
+
+    def _handle_status_update(self, report: c.DiagnosisReport) -> None:
+        GLib.idle_add(self._apply_status_update_on_main, report)
+
+    def _emit_repair_event_on_main(self, repair_id: str, event_json: str) -> bool:
+        self.RepairEvent(repair_id, event_json)
+        return False
 
     def _emit_repair_event(self, repair_id: str, payload: Dict[str, Any]) -> None:
-        self.RepairEvent(repair_id, json.dumps(payload, ensure_ascii=False))
+        event_json = json.dumps(payload, ensure_ascii=False)
+        GLib.idle_add(self._emit_repair_event_on_main, repair_id, event_json)
 
     @dbus.service.method(c.INTERFACE, in_signature="", out_signature="s")
     def Diagnose(self) -> str:
