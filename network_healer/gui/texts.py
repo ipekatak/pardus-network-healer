@@ -88,6 +88,7 @@ MOCK_SCENARIO = "Senaryo:"
 
 # --- Onarım penceresi --------------------------------------------------------
 REPAIR_TITLE = "Ağ onarılıyor"
+REPAIR_TITLE_DONE = "Onarım bitti"   # sonuç ne olursa olsun; ayrıntı sonuç kutusunda
 REPAIR_INTRO = "Adımlar en hafifinden başlayarak uygulanır; her adımdan sonra ağ yeniden denetlenir."
 
 STEP_NAMES = {
