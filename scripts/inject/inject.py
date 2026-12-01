@@ -150,8 +150,11 @@ def _break_dns(s):
 def _restore_dns(s):
     run(["nmcli", "general", "reload", "dns"], check=False)
     backup = Path(str(STATE_PATH) + ".resolv")
-    if BLACKHOLE_DNS in RESOLV_CONF.read_text(encoding="utf-8", errors="replace") \
-            and backup.exists():
+    try:
+        current = RESOLV_CONF.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        current = BLACKHOLE_DNS  # dosya yoksa da yedekten dön
+    if BLACKHOLE_DNS in current and backup.exists():
         shutil.copy2(backup, RESOLV_CONF)  # NM yeniden yazmadıysa yedekten dön
     backup.unlink(missing_ok=True)
 
