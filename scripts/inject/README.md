@@ -1,7 +1,34 @@
-# Hata enjeksiyonu betikleri — Defne
+# Hata enjeksiyonu — Defne
 
-Her arıza için bir `boz` ve bir `onar` betiği; her çalıştırma `network_healer/common/eventlog.py`
-biçiminde `/var/log/network-healer/inject.jsonl` dosyasına `{"component": "inject", "event": "fault_injected", "fault": "dns"}`
-satırı yazmalı. Teşhis süresi = arayüzdeki `fault_shown.ts − fault_injected.ts` (docs/CONTRACT.md §4).
+**Yalnızca Pardus VM'de, `temiz-kurulum` snapshot'ı alındıktan sonra çalıştırın.**
+Betik sanal makine dışında çalışmayı reddeder (`systemd-detect-virt`).
 
-**Yalnızca Pardus VM'de, snapshot alındıktan sonra çalıştırın.**
+```bash
+sudo python3 scripts/inject/inject.py list                  # arızalar
+sudo python3 scripts/inject/inject.py break dns --verify    # boz + teşhisi doğrula
+sudo python3 scripts/inject/inject.py restore dns           # geri al
+sudo python3 scripts/inject/inject.py restore all           # her şeyi geri al
+```
+
+| Arıza | Nasıl | Beklenen `failed_layer` | Çözmesi beklenen onarım adımı |
+|---|---|---|---|
+| `link` | `nmcli device disconnect` | `link` | `reactivate_connection` |
+| `ip` | `ip -4 addr flush` | `ip` | `reactivate_connection` |
+| `gateway` | `ip route del default` | `gateway` | `reactivate_connection` |
+| `dns` | `/etc/resolv.conf` → `192.0.2.53` | `dns` | `dns_reload` |
+| `dns-block` | nftables: port 53 düşür | `dns` | — (çözülemez → `not_fixed`) |
+| `internet` | nftables: dışarıya TCP/ICMP düşür | `internet` | — (çözülemez → `not_fixed`) |
+
+Her işlem `/var/log/network-healer/inject.jsonl` dosyasına yazılır (`docs/CONTRACT.md §4`):
+
+```json
+{"ts": "...", "component": "inject", "event": "fault_injected", "fault": "dns", "layer": "dns", ...}
+{"ts": "...", "component": "inject", "event": "diagnosis_detected", "failed_layer": "dns", "correct": true, "elapsed_ms": 2040}
+{"ts": "...", "component": "inject", "event": "fault_restored", "fault": "dns"}
+```
+
+- Teşhis süresi (arayüzle): `gui.jsonl` `fault_shown.ts − fault_injected.ts`
+- Teşhis süresi (motor doğrudan, `--verify`): `diagnosis_detected.elapsed_ms`
+
+Bir şey ters giderse: `sudo python3 scripts/inject/inject.py restore all`, olmazsa VM'i yeniden başlatın
+(nftables kuralları ve `ip` değişiklikleri kalıcı değildir), o da olmazsa snapshot'a dönün.
