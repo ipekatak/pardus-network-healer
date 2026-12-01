@@ -16,7 +16,7 @@ class MockBackend(Backend):
     name = "mock"
 
     def __init__(self, scenario: str = "healthy", step_ms: int = 900, diag_ms: int = 400,
-                 poll_ms: int = 2000, parent=None) -> None:
+                 poll_ms: int = 2000, confirm_timeout_ms: int = 60_000, parent=None) -> None:
         super().__init__(parent)
         self._repair_id: Optional[str] = None
         self.engine = MockEngine(
@@ -26,6 +26,7 @@ class MockBackend(Backend):
             scenario=scenario,
             step_ms=step_ms,
             diag_ms=diag_ms,
+            confirm_timeout_ms=confirm_timeout_ms,
         )
         self._poll = QTimer(self)
         self._poll.setInterval(poll_ms)

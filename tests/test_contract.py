@@ -34,14 +34,24 @@ class SyncEngine:
 
     def __init__(self, scenario):
         self.queue = []
+        self.later = []  # onay zaman aşımı: yalnızca fire_timeouts() ile çalışır
         self.events = []
-        self.engine = MockEngine(lambda ms, fn: self.queue.append(fn), lambda r: None,
+        self.engine = MockEngine(self._schedule, lambda r: None,
                                  lambda rid, ev: self.events.append(c.parse_event(json.dumps(ev))),
                                  scenario=scenario)
+
+    def _schedule(self, ms, fn):
+        (self.later if ms >= self.engine.confirm_timeout_ms else self.queue).append(fn)
 
     def run(self):
         while self.queue:
             self.queue.pop(0)()
+
+    def fire_timeouts(self):
+        later, self.later = self.later, []
+        for fn in later:
+            fn()
+        self.run()
 
     def finished(self):
         return [e for e in self.events if e["type"] == c.EV_FINISHED]
@@ -69,6 +79,31 @@ def test_engine_requires_confirmation_for_nm_restart():
     s.engine.confirm(rid, True)
     s.run()
     assert s.finished()[-1]["outcome"] == c.OUTCOME_FIXED
+
+
+def test_engine_confirmation_timeout_declines():
+    s = SyncEngine("gateway")
+    s.engine.start_repair()
+    s.run()
+    assert s.events[-1]["type"] == c.EV_CONFIRMATION_REQUIRED
+    assert not s.finished()
+    s.fire_timeouts()
+    fin = s.finished()
+    assert len(fin) == 1
+    assert fin[0]["outcome"] == c.OUTCOME_DECLINED
+    assert fin[0]["steps"][-1] == {"step": c.STEP_NM_RESTART, "result": c.STEP_RESULT_SKIPPED,
+                                   "duration_ms": 0}
+    assert not s.engine.repair_running
+
+
+def test_engine_confirmation_timeout_ignored_after_answer():
+    s = SyncEngine("gateway")
+    rid = s.engine.start_repair()
+    s.run()
+    s.engine.confirm(rid, True)
+    s.run()
+    s.fire_timeouts()  # süre sonradan dolsa da ikinci bir "finished" gelmemeli
+    assert [f["outcome"] for f in s.finished()] == [c.OUTCOME_FIXED]
 
 
 def test_engine_fixed_always_has_healthy_final_report():

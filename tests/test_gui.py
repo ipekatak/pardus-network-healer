@@ -15,9 +15,10 @@ from .conftest import wait_until
 def make_window(qapp, tmp_path):
     windows = []
 
-    def make(scenario):
+    def make(scenario, **backend_kwargs):
         log_path = tmp_path / ("gui-%s.jsonl" % scenario)
-        backend = MockBackend(scenario=scenario, step_ms=10, diag_ms=5, poll_ms=60_000)
+        backend = MockBackend(scenario=scenario, step_ms=10, diag_ms=5, poll_ms=60_000,
+                              **backend_kwargs)
         win = MainWindow(backend, EventLog("gui", log_path))
         win.log_path = log_path
         win.show()
@@ -91,6 +92,29 @@ def test_confirmation_approved_fixes(make_window):
     [b for b in dlg.confirm_box.buttons() if b.text() == T.CONFIRM_NM_YES][0].click()
     wait_until(lambda: dlg.outcome is not None)
     assert dlg.outcome == c.OUTCOME_FIXED
+
+
+def test_confirmation_timeout_is_not_logged_as_answer(make_window):
+    # Servis onay süresi dolunca kendisi "declined" ile bitirir; kullanıcı hiçbir
+    # düğmeye basmadığı için arayüz cevap yazmamalı ve servise Confirm göndermemeli.
+    win = make_window("gateway", confirm_timeout_ms=200)
+    wait_until(lambda: win.report is not None)
+    win.open_repair()
+    dlg = win.repair_dialog
+    confirms = []
+    orig_confirm = dlg.backend.confirm
+    dlg.backend.confirm = lambda approved: (confirms.append(approved), orig_confirm(approved))
+    wait_until(lambda: dlg.confirm_box is not None)
+    box = dlg.confirm_box
+    wait_until(lambda: dlg.outcome is not None)
+    assert dlg.outcome == c.OUTCOME_DECLINED
+    assert dlg.confirm_box is None and not box.isVisible()
+    assert confirms == []
+    ev = events(win)
+    assert "confirmation_shown" in ev
+    assert "confirmation_answered" not in ev
+    assert "backend_error" not in ev
+    assert ev[-1] == "repair_result_shown"
 
 
 def test_unfixable_never_says_success(make_window):

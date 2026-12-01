@@ -210,8 +210,12 @@ class RepairDialog(QDialog):
         self.log.write("confirmation_shown", step=step)
 
         def answered(_result: int) -> None:
-            approved = box.clickedButton() is yes
             self.confirm_box = None
+            # Onarım bu arada bittiyse (ör. servisteki onay süresi doldu) pencereyi
+            # _finish kapatmıştır; kullanıcı cevap vermedi, servise de bir şey gönderilmez.
+            if self.outcome is not None:
+                return
+            approved = box.clickedButton() is yes
             self.log.write("confirmation_answered", step=step, approved=approved)
             if approved:
                 self.rows[step].set_state(RUNNING, T.STEP_STATE_RUNNING)
