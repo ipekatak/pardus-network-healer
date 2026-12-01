@@ -117,12 +117,15 @@ class MockEngine:
         scenario: str = "healthy",
         step_ms: int = 900,
         diag_ms: int = 400,
+        confirm_timeout_ms: int = 60_000,
     ) -> None:
         self._schedule = schedule
         self._on_status = on_status
         self._on_event = on_event
         self.step_ms = step_ms
         self.diag_ms = diag_ms
+        # Gerçek servis gibi: onay bu süre içinde gelmezse onarım "declined" ile biter.
+        self.confirm_timeout_ms = confirm_timeout_ms
         self._counter = 0
         self._repair: Optional[_Repair] = None
         self.scenario_name = "healthy"
@@ -213,6 +216,7 @@ class MockEngine:
         if step in c.STEPS_REQUIRING_CONFIRMATION and not r.confirmed.get(step):
             r.pending_confirm = step
             self._emit({"type": c.EV_CONFIRMATION_REQUIRED, "step": step})
+            self._schedule(self.confirm_timeout_ms, lambda: self._confirm_timed_out(r, step))
             return
         r.step_started = time.monotonic()
         self._emit({"type": c.EV_STEP_STARTED, "step": step})
@@ -259,6 +263,14 @@ class MockEngine:
             return
         r.confirmed[step] = True
         self._schedule(0, self._next_step)
+
+    def _confirm_timed_out(self, r: _Repair, step: str) -> None:
+        # Bu arada cevap geldiyse, iptal edildiyse ya da yeni onarım başladıysa bir şey yapma.
+        if self._repair is not r or r.pending_confirm != step:
+            return
+        r.pending_confirm = None
+        r.steps.append({"step": step, "result": c.STEP_RESULT_SKIPPED, "duration_ms": 0})
+        self._finish(c.OUTCOME_DECLINED, "Kullanıcı son çare adımını onaylamadı")
 
     def cancel(self, repair_id: str) -> None:
         r = self._check_id(repair_id)
