@@ -64,7 +64,7 @@ class RepairDialog(QDialog):
         self.setModal(True)
         self.setFixedWidth(DIALOG_WIDTH)
 
-        title = QLabel(T.REPAIR_TITLE)
+        self.title_label = title = QLabel(T.REPAIR_TITLE)
         f = title.font()
         f.setPointSize(f.pointSize() + 4)
         f.setBold(True)
@@ -277,6 +277,8 @@ class RepairDialog(QDialog):
             outcome = c.OUTCOME_NOT_FIXED
 
         self.outcome = outcome
+        self.setWindowTitle(T.REPAIR_TITLE_DONE)
+        self.title_label.setText(T.REPAIR_TITLE_DONE)
         self._ticker.stop()
         self.elapsed.setText("")
         self.progress.hide()

@@ -60,8 +60,10 @@ def test_repair_fixed(make_window):
     wait_until(lambda: win.report is not None)
     win.repair_btn.click()
     dlg = win.repair_dialog
+    assert dlg.windowTitle() == dlg.title_label.text() == T.REPAIR_TITLE
     wait_until(lambda: dlg.outcome is not None)
     assert dlg.outcome == c.OUTCOME_FIXED
+    assert dlg.windowTitle() == dlg.title_label.text() == T.REPAIR_TITLE_DONE
     assert dlg.result_title.text() == T.RESULT_TITLES[c.OUTCOME_FIXED]
     assert dlg.rows[c.STEP_NM_RESTART].state.text() == T.STEP_STATE_NOT_NEEDED
     dlg.close_btn.click()
