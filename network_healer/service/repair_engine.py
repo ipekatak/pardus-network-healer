@@ -102,7 +102,7 @@ class RepairEngine:
 
     def _execute_step(self, step: str, conn_uuid: Optional[str]) -> tuple[bool, str]:
         if step == c.STEP_DNS_RELOAD:
-            return self._run_cmd(["nmcli", "general", "reload", "dns"])
+            return self._run_cmd(["nmcli", "general", "reload", "dns-rc"])
 
         if step == c.STEP_REACTIVATE:
             if not conn_uuid:
