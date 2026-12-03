@@ -21,3 +21,35 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: make test
+
+  deb:
+    runs-on: ubuntu-latest
+    # Paket Pardus 23.4 ile aynı tabanda derlenip kurulur, ardından tamamen kaldırılır.
+    container: debian:12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Derleme araçları
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential debhelper dh-python python3
+      - name: Paketi derle
+        run: dpkg-buildpackage -us -uc -b
+      - name: Kur
+        run: apt-get install -y --no-install-recommends ../pardus-network-healer_*_all.deb
+      - name: Kurulan dosyalar ve modüller
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          test -x /usr/bin/network-healer
+          test -f /lib/systemd/system/pardus-network-healer.service
+          test -f /usr/share/dbus-1/system.d/tr.edu.etu.NetworkHealer1.conf
+          test -f /usr/share/polkit-1/actions/tr.edu.etu.networkhealer.policy
+          test -f /usr/share/polkit-1/rules.d/50-tr.edu.etu.networkhealer.rules
+          test -f /usr/share/applications/tr.edu.etu.NetworkHealer.desktop
+          PYTHONPATH=/usr/lib/pardus-network-healer python3 -c \
+            "import network_healer.service.healer_service, network_healer.gui.app"
+      - name: Tamamen kaldır
+        run: |
+          apt-get purge -y pardus-network-healer
+          test ! -e /usr/lib/pardus-network-healer
+          test ! -e /usr/bin/network-healer

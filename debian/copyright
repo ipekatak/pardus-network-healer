@@ -1,0 +1,12 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: pardus-network-healer
+
+Files: *
+Copyright: 2026 İpek Atak, Tenay Giray, Defne Saracel
+License: GPL-3+
+ Bu program özgür yazılımdır: GNU Genel Kamu Lisansı sürüm 3 ya da
+ (tercihinize göre) daha sonraki bir sürümün koşulları altında
+ dağıtabilir ve/veya değiştirebilirsiniz.
+ .
+ Debian sistemlerinde lisansın tam metni
+ /usr/share/common-licenses/GPL-3 dosyasındadır.

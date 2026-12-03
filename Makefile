@@ -14,8 +14,10 @@ POLKITRULES = /usr/share/polkit-1/rules.d
 APPDIR      = /usr/share/applications
 ICONDIR     = /usr/share/icons/hicolor/scalable/apps
 UNIT        = pardus-network-healer.service
+# .deb derleme dizini: paylaşılan klasörün (vboxsf) dışında olmalı, oradaki dosya izinleri güvenilmez.
+DEBBUILD   ?= /tmp/pnh-deb
 
-.PHONY: help run run-mock run-session mock-service test screenshots clean install uninstall check-root
+.PHONY: help run run-mock run-session mock-service test screenshots clean install uninstall check-root deb
 
 help:
 	@echo "make run-mock [SCENARIO=dns]   Arayüzü sahte servisle aç (her platformda)"
@@ -26,6 +28,7 @@ help:
 	@echo "make screenshots               docs/screenshots altına ekran görüntüleri üret"
 	@echo "sudo make install              Servisi, arayüzü ve sistem dosyalarını kur (Pardus VM)"
 	@echo "sudo make uninstall            Kurulanları kaldır (günlükler ve yedekler kalır)"
+	@echo "make deb                       .deb paketini dist/ altına üret (Pardus VM, debhelper gerekir)"
 
 run:
 	$(PYTHON) -m network_healer.gui
@@ -60,7 +63,9 @@ install: check-root
 	install -d -m 755 $(DESTDIR)$(LIBDIR)
 	cp -r network_healer $(DESTDIR)$(LIBDIR)/
 	find $(DESTDIR)$(LIBDIR) -name __pycache__ -type d -prune -exec rm -rf {} +
-	chmod -R u=rwX,go=rX $(DESTDIR)$(LIBDIR)
+	# vboxsf her dosyayı çalıştırılabilir gösterir; izinleri açıkça koy.
+	find $(DESTDIR)$(LIBDIR) -type d -exec chmod 755 {} +
+	find $(DESTDIR)$(LIBDIR) -type f -exec chmod 644 {} +
 	install -d -m 755 $(DESTDIR)$(BINDIR)
 	printf '#!/bin/sh\nexport PYTHONPATH=$(LIBDIR)\nexec python3 -m network_healer.gui "$$@"\n' \
 		> $(DESTDIR)$(BINDIR)/network-healer
@@ -92,3 +97,11 @@ uninstall: check-root
 		systemctl reload dbus || true; \
 		echo "Kaldırıldı. Günlükler (/var/log/network-healer) ve yedekler (/var/lib/network-healer) silinmedi."; \
 	fi
+
+# Kaynak geçici dizine kopyalanıp orada derlenir; paylaşılan klasöre yalnızca dist/*.deb yazılır.
+deb:
+	rm -rf $(DEBBUILD) && mkdir -p $(DEBBUILD)/src
+	tar --exclude=./.git --exclude=./.venv --exclude=./dist -cf - . | tar -xf - -C $(DEBBUILD)/src
+	cd $(DEBBUILD)/src && dpkg-buildpackage -us -uc -b
+	mkdir -p dist && cp $(DEBBUILD)/*.deb dist/
+	@ls -1 dist/*.deb

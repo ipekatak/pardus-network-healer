@@ -228,5 +228,10 @@ docs/screenshots/*.png
 *.jsonl
 .DS_Store
 debian/.debhelper/
-debian/network-healer/
+debian/pardus-network-healer/
+debian/debhelper-build-stamp
+debian/files
+debian/*.substvars
+debian/*.debhelper
+debian/*.debhelper.log
 *.deb
