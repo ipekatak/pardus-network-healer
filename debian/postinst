@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+
+# Yeni D-Bus politikası servis bus adını almadan önce okunsun.
+# dbus dizini kendisi de izler; bu yalnızca güvence. Servisi aşağıdaki debhelper parçası başlatır.
+if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
+    systemctl reload dbus >/dev/null 2>&1 || true
+fi
+
+#DEBHELPER#
+
+exit 0

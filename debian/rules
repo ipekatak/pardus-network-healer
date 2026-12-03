@@ -1,0 +1,15 @@
+#!/usr/bin/make -f
+# Dosyaları kökteki Makefile kurar: dh_auto_install, tek paket olduğu için
+# `make install DESTDIR=debian/pardus-network-healer` çalıştırır.
+# systemd birimini dh_installsystemd bulur: kurulumda etkinleştirip başlatır, kaldırırken durdurur.
+
+%:
+	dh $@
+
+# Testler CI'da ve `make test` ile çalışır; paket derlemesi PyQt/D-Bus gerektirmesin.
+override_dh_auto_test:
+
+# Kod özel bir dizinde (PYTHONPATH ile yüklenir). dh_python3 kurulumda .pyc üretir,
+# kaldırırken temizler; yoksa root servisin yazdığı __pycache__ dizinleri geride kalır.
+override_dh_python3:
+	dh_python3 /usr/lib/pardus-network-healer

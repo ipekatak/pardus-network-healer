@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+
+# Günlükler ve ağ ayarı yedekleri "apt remove"da korunur, yalnızca "apt purge"da silinir.
+if [ "$1" = purge ]; then
+    rm -rf /var/log/network-healer /var/lib/network-healer
+fi
+
+#DEBHELPER#
+
+exit 0
