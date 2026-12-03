@@ -5,8 +5,8 @@ Requires=NetworkManager.service dbus.service
 
 [Service]
 Type=simple
-WorkingDirectory=/home/tenay/Masaüstü/pardus-network-healer/pardus-network-healer
-Environment=PYTHONPATH=/home/tenay/Masaüstü/pardus-network-healer/pardus-network-healer
+# Kod `make install` ile buraya kopyalanır (root'a ait; kullanıcı dizininden çalıştırılmaz)
+Environment=PYTHONPATH=/usr/lib/pardus-network-healer
 ExecStart=/usr/bin/python3 -m network_healer.service
 Restart=on-failure
 RestartSec=2
