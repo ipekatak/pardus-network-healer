@@ -15,9 +15,13 @@ sudo python3 scripts/inject/inject.py restore all           # her şeyi geri al
 | `link` | `nmcli device disconnect` | `link` | `reactivate_connection` |
 | `ip` | `ip -4 addr flush` | `ip` | `reactivate_connection` |
 | `gateway` | `ip route del default` | `gateway` | `reactivate_connection` |
-| `dns` | `/etc/resolv.conf` → `192.0.2.53` | `dns` | `dns_reload` |
+| `dns` | `/etc/resolv.conf` → `127.0.0.2` | `dns` | `dns_reload` |
 | `dns-block` | nftables: port 53 düşür | `dns` | — (çözülemez → `not_fixed`) |
 | `internet` | nftables: dışarıya TCP/ICMP düşür | `internet` | — (çözülemez → `not_fixed`) |
+
+`dns` arızası dış bir adres yerine loopback (`127.0.0.2`) kullanır: bazı modem/sağlayıcılar 53. porttaki
+her sorguyu kendisi yanıtladığı için dış adresle arıza oluşmuyordu. Betik bozmadan önce bu adresin yanıt
+vermediğini denetler; yanıt verirse hiçbir şeyi değiştirmeden durur (ölçüme yanlış "teşhis edilemedi" satırı girmesin).
 
 Her işlem `/var/log/network-healer/inject.jsonl` dosyasına yazılır (`docs/CONTRACT.md §4`):
 

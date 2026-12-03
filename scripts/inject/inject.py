@@ -36,7 +36,11 @@ LOG_PATH = Path("/var/log/network-healer/inject.jsonl")
 STATE_PATH = Path("/run/network-healer-inject.json")  # yeniden başlatınca silinir
 RESOLV_CONF = Path("/etc/resolv.conf")
 NFT_TABLE = "nh_inject"
-BLACKHOLE_DNS = "192.0.2.53"  # RFC 5737 TEST-NET-1: hiçbir yere gitmez
+# Loopback: sorgu makineden çıkmaz, orada DNS sunucusu da yok -> yanıt gelmez.
+# Dış bir adres (ör. 192.0.2.53) olmaz: bazı modem/sağlayıcılar 53. porttaki her
+# sorguyu kendisi yanıtlıyor, arıza oluşmuyor (bir ev ağında görüldü, 03.12.2026).
+BLACKHOLE_DNS = "127.0.0.2"
+PRECHECK_TIMEOUT = 1.0  # sn
 
 
 # --- yardımcılar -------------------------------------------------------------------
@@ -122,6 +126,9 @@ class Fault:
     description: str
     do_break: Callable[[Dict[str, str]], None]
     do_restore: Callable[[Dict[str, str]], None]
+    # Bozmadan önce: arıza bu ortamda gerçekten oluşacak mı? Sorun varsa açıklama döner.
+    # Arıza oluşmazsa --verify bunu "yanlış teşhis" diye yazar, ölçüm sessizce bozulur.
+    precheck: Optional[Callable[[], Optional[str]]] = None
 
 
 def _break_link(s):
@@ -159,6 +166,17 @@ def _restore_dns(s):
     backup.unlink(missing_ok=True)
 
 
+def _precheck_dns() -> Optional[str]:
+    """Kara delik adresi yanıt veriyorsa DNS arızası oluşmaz."""
+    from network_healer.diagnosis import engine
+
+    rcode = engine._dns_query(BLACKHOLE_DNS, engine.DNS_TEST_NAME, PRECHECK_TIMEOUT)
+    if rcode is None:
+        return None
+    return ("%s DNS sorgusunu yanıtladı (makinede 53. portu dinleyen bir sunucu var mı? "
+            "ss -lunp | grep :53)" % BLACKHOLE_DNS)
+
+
 def _break_dns_block(s):
     nft("udp dport 53 drop", "tcp dport 53 drop")
 
@@ -183,7 +201,7 @@ FAULTS: Dict[str, Fault] = {
                      _break_gateway, reconnect),
     "dns": Fault(c.LAYER_DNS, c.STEP_DNS_RELOAD,
                  "resolv.conf'u çalışmayan bir sunucuya yönlendir",
-                 _break_dns, _restore_dns),
+                 _break_dns, _restore_dns, precheck=_precheck_dns),
     "dns-block": Fault(c.LAYER_DNS, None,
                        "Güvenlik duvarıyla tüm DNS trafiğini engelle (onarım çözemez)",
                        _break_dns_block, lambda s: nft_clear()),
@@ -254,6 +272,9 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if args.cmd == "break":
         fault = FAULTS[args.fault]
+        problem = fault.precheck() if fault.precheck else None
+        if problem:
+            raise SystemExit("Arıza oluşturulamaz, hiçbir şey değiştirilmedi: %s" % problem)
         state = capture_state()
         print("Bozuluyor: %s — %s" % (args.fault, fault.description))
         fault.do_break(state)
