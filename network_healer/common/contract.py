@@ -5,7 +5,7 @@ değiştirilmelidir. Burada yalnızca standart kütüphane kullanılır; böylec
 arayüz (PyQt5), servis (python3-dbus) ve teşhis motoru aynı tanımları
 içe aktarabilir.
 
-DURUM: TASLAK (v1) — Tenay ve Defne onaylayana kadar değişebilir.
+DURUM: v1 — ONAYLANDI.
 """
 
 from __future__ import annotations
