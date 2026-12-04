@@ -20,7 +20,7 @@ make test
 
 ```bash
 make deb
-sudo apt install ./pardus-network-healer_0.1.0_all.deb
+sudo apt install ./dist/pardus-network-healer_0.1.0_all.deb
 ```
 
 Uygulama menüde görünür ya da `network-healer` ile açılır; arka plan servisi kurulumla başlar.
