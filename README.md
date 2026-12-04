@@ -19,6 +19,7 @@ make test
 ## Kurulum (Pardus 23.4)
 
 ```bash
+make deb
 sudo apt install ./pardus-network-healer_0.1.0_all.deb
 ```
 
@@ -27,7 +28,7 @@ Kaldırma: `sudo apt remove pardus-network-healer` (günlükler dahil: `apt purg
 Paketi derlemek: **[debian/README.md](debian/README.md)**
 
 Geliştirme ortamı ve Pardus'ta çalıştırma: **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)**
-Bileşenler arası sözleşme (D-Bus, JSON, günlük): **[docs/CONTRACT.md](docs/CONTRACT.md)** — *taslak, grup onayı bekliyor*
+Bileşenler arası sözleşme (D-Bus, JSON, günlük): **[docs/CONTRACT.md](docs/CONTRACT.md)** — v1 (onaylandı)
 
 ## Dizin yapısı ve sahiplik
 
