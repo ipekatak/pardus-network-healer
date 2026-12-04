@@ -1,7 +1,6 @@
 # Arayüz Sözleşmesi (D-Bus + JSON + Günlük)
 
-> **Durum: TASLAK v1.** İpek tarafından arayüz geliştirilirken önerildi.
-> Tenay (servis) ve Defne (teşhis/ölçüm) onaylayana kadar değişebilir.
+> **Durum: v1 (ONAYLANDI).** Sözleşme v1; bus adı, teşhis periyodu, `60 sn` onay zaman aşımı ve Polkit grup politikası mevcut uygulamayla (`contract.py`, `healer_service.py`, `repair_engine.py`, `50-tr.edu.etu.networkhealer.rules`) uyumlu olarak kesinleştirilmiştir.
 > Değişiklik yaparken `network_healer/common/contract.py` dosyasını da güncelleyin;
 > testler (`make test`) iki tarafın uyumunu denetler.
 
@@ -131,9 +130,9 @@ Her bileşen kendi dosyasına satır başına bir JSON yazar. Ölçüm için tü
 | `repair_result_shown` | `outcome`, `duration_ms` | Onarım süresi bitişi, başarısız onarım testi |
 | `backend_error` | `error` | Hata ayıklama |
 
-## 5. Açık sorular (gruba)
+## 5. Kararlaştırılan v1 Parametreleri 
 
-1. Bus adı `tr.edu.etu.NetworkHealer1` uygun mu?
-2. Periyodik teşhis aralığı? (öneri: 2 sn; 5 sn teşhis hedefi için ≤ 2–3 sn olmalı)
-3. polkit kuralı hangi gruba izin verecek? (`netdev`? `sudo`?) — Ara rapor Bölüm 4'te "DOLDURULACAK".
-4. `confirmation_required` için zaman aşımı süresi.
+1. **Bus adı:** `tr.edu.etu.NetworkHealer1` onaylandı.
+2. **Periyodik teşhis aralığı:** `2 sn` (`2000 ms`) olarak onaylandı ve serviste uygulanıyor.
+3. **Polkit grup politikası:** `50-tr.edu.etu.networkhealer.rules` ile netleştirildi; aktif ve yerel oturumlarda `tr.edu.etu.networkhealer.repair` için `netdev` veya `sudo` grubuna doğrudan izin (`Result.YES`), `tr.edu.etu.networkhealer.restart-networkmanager` için ise `sudo` grubuna yönetici doğrulaması (`Result.AUTH_ADMIN_KEEP`) uygulanır.
+4. **Onay zaman aşımı:** `confirmation_required` için `60 sn` olarak sabitlendi; süre dolduğunda onarım `declined` sonucuyla sonlanır.
