@@ -160,6 +160,37 @@ def test_cancel_rolls_back(make_window):
     assert dlg2.outcome in (c.OUTCOME_CANCELLED, c.OUTCOME_ROLLED_BACK)
 
 
+def _open_cancel_until_confirmation(win):
+    # "Durdurulsun mu?" açıkken onarım son adıma gelir; onay penceresi üstüne açılmamalı.
+    win.open_repair()
+    dlg = win.repair_dialog
+    dlg.request_cancel()
+    wait_until(lambda: dlg.rows[c.STEP_NM_RESTART].state.text() == T.STEP_STATE_WAITING)
+    assert dlg.confirm_box is None
+    return dlg
+
+
+def test_confirmation_waits_while_cancel_question_open_then_continue(make_window):
+    win = make_window("gateway")
+    wait_until(lambda: win.report is not None)
+    dlg = _open_cancel_until_confirmation(win)
+    [b for b in dlg.cancel_box.buttons() if b.text() == T.CONFIRM_CANCEL_NO][0].click()
+    wait_until(lambda: dlg.confirm_box is not None)
+    [b for b in dlg.confirm_box.buttons() if b.text() == T.CONFIRM_NM_YES][0].click()
+    wait_until(lambda: dlg.outcome is not None)
+    assert dlg.outcome == c.OUTCOME_FIXED
+
+
+def test_confirmation_skipped_when_cancel_confirmed(make_window):
+    win = make_window("gateway")
+    wait_until(lambda: win.report is not None)
+    dlg = _open_cancel_until_confirmation(win)
+    [b for b in dlg.cancel_box.buttons() if b.text() == T.CONFIRM_CANCEL_YES][0].click()
+    wait_until(lambda: dlg.outcome is not None)
+    assert dlg.outcome == c.OUTCOME_CANCELLED
+    assert "confirmation_shown" not in events(win)
+
+
 def test_fixed_with_bad_final_report_is_downgraded(make_window):
     win = make_window("dns")
     wait_until(lambda: win.report is not None)
