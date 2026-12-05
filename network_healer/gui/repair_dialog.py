@@ -57,6 +57,8 @@ class RepairDialog(QDialog):
         self.outcome: Optional[str] = None
         self.confirm_box: Optional[QMessageBox] = None
         self.cancel_box: Optional[QMessageBox] = None
+        # "Durdurulsun mu?" açıkken gelen onay isteği; cevaba göre gösterilir ya da atlanır
+        self._pending_confirm: Optional[str] = None
         self._started_at = time.monotonic()
         self._cancel_requested = False
 
@@ -177,7 +179,11 @@ class RepairDialog(QDialog):
         elif kind == c.EV_CONFIRMATION_REQUIRED and step in self.rows:
             self.rows[step].set_state(WAITING, T.STEP_STATE_WAITING)
             self.status_line.setText(T.STEP_STATE_WAITING)
-            self._ask_confirmation(step)
+            if self.cancel_box is not None:
+                # İki soru üst üste açılmasın: önce "durdurulsun mu?" cevaplansın.
+                self._pending_confirm = step
+            else:
+                self._ask_confirmation(step)
         elif kind == c.EV_ROLLBACK_STARTED:
             self.status_line.setText(T.ROLLBACK_RUNNING)
             self.cancel_btn.setEnabled(False)
@@ -242,12 +248,18 @@ class RepairDialog(QDialog):
 
         def answered(_result: int) -> None:
             self.cancel_box = None
-            if box.clickedButton() is yes and self.outcome is None:
+            pending, self._pending_confirm = self._pending_confirm, None
+            if self.outcome is not None:
+                return
+            if box.clickedButton() is yes:
+                # Bekleyen onay gösterilmez; servis onay beklerken gelen iptali geri almayla bitirir.
                 self._cancel_requested = True
                 self.cancel_btn.setEnabled(False)
                 self.status_line.setText(T.ROLLBACK_RUNNING)
                 self.log.write("repair_cancel_confirmed")
                 self.backend.cancel_repair()
+            elif pending is not None:
+                self._ask_confirmation(pending)
 
         box.finished.connect(answered)
         box.open()
